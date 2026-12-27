@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitManager Pro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#eef3fa;font-family:Arial,sans-serif}
+header{background:#19263a;padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{color:#39e6a0;margin:0;font-size:23px}
+header small{color:#a9b8ca}
+nav{display:flex;overflow:auto;background:#19263a;padding:8px;gap:7px;position:sticky;top:0;z-index:5}
+nav button{background:#283850;color:white;white-space:nowrap}
+nav button.active{background:#39e6a0;color:#10251d}
+main{max-width:1100px;margin:auto;padding:18px}
+button{border:0;padding:11px 15px;border-radius:8px;background:#39e6a0;color:#10251d;font-weight:bold;cursor:pointer}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;background:#202e43;border:1px solid #40516a;border-radius:8px;color:white}
+label{font-size:13px;color:#bdcadd}
+h2{font-size:21px}
+h3{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:#202e43;padding:17px;border-radius:12px;margin-bottom:12px}
+.stat{font-size:28px;color:#39e6a0;font-weight:bold;margin-top:9px}
+.muted{color:#a9b8ca;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.list-item{background:#202e43;padding:14px;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+.list-item button{margin:7px 5px 0 0}
+.danger{background:#ef7373;color:#251010}
+.secondary{background:#40516a;color:white}
+.badge{font-size:12px;padding:4px 8px;border-radius:20px;background:#354b60}
+.good{color:#39e6a0}
+.warn{color:#ffbd62}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:10px;border-bottom:1px solid #40516a;text-align:left}
+.table-wrap{overflow-x:auto}
+.notice{background:#263a4b;padding:12px;border-radius:9px;margin:12px 0;font-size:13px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>FIT MANAGER PRO 💪</h1>
+<small>Gym Management Dashboard</small>
+</div>
+<span class="badge">Version 2.0</span>
+</header>
+<nav id="nav">
+<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+<button onclick="showPage('members',this)">Members</button>
+<button onclick="showPage('payments',this)">Payments</button>
+<button onclick="showPage('attendance',this)">Attendance</button>
+<button onclick="showPage('trainers',this)">Trainers</button>
+<button onclick="showPage('reports',this)">Reports</button>
+</nav>
+<main>
+<section id="dashboard">
+<h2>Dashboard</h2>
+<div class="grid">
+<div class="card">Total Members<div class="stat" id="totalMembers">0</div></div>
+<div class="card">Active Members<div class="stat" id="activeMembers">0</div></div>
+<div class="card">Expired Members<div class="stat" id="expiredMembers">0</div></div>
+<div class="card">Total Collection<div class="stat" id="totalIncome">₹0</div></div>
+</div>
+<div class="card">
+<h3>Membership Expiring Soon</h3>
+<div id="expiringList" class="muted">No upcoming expiries.</div>
+</div>
+<div class="card">
+<h3>Recent Members</h3>
+<div id="recentMembers" class="muted">No members added yet.</div>
+</div>
+</section>
+
+<section id="members" class="hidden">
+<h2>Member Management</h2>
+<div class="card">
+<h3 id="memberFormTitle">Add New Member</h3>
+<input type="hidden" id="editMemberId">
+<label>Member Name</label><input id="mName" placeholder="Full name">
+<label>Mobile Number</label><input id="mPhone" placeholder="Mobile number" type="tel">
+<label>Membership Plan</label>
+<select id="mPlan">
+<option value="1">1 Month</option><option value="3">3 Months</option>
+<option value="6">6 Months</option><option value="12">12 Months</option>
+</select>
+<label>Membership Fees (₹)</label><input id="mFee" type="number" min="0" placeholder="Enter fees">
+<label>Joining Date</label><input id="mDate" type="date">
+<label>Assigned Trainer</label><select id="mTrainer"><option value="">No trainer</option></select>
+<button onclick="saveMember()">Save Member</button>
+<button class="secondary" onclick="resetMemberForm()">Clear</button>
+</div>
+<input id="memberSearch" placeholder="Search member by name or mobile" oninput="renderMembers()">
+<div id="memberList"></div>
+</section>
+
+<section id="payments" class="hidden">
+<h2>Payment Management</h2>
+<div class="card">
+<h3>Record Payment</h3>
+<label>Select Member</label><select id="payMember"></select>
+<label>Amount (₹)</label><input id="payAmount" type="number" min="1" placeholder="Payment amount">
+<label>Payment Date</label><input id="payDate" type="date">
+<label>Payment Note</label><input id="payNote" placeholder="Cash / UPI / Renewal etc.">
+<button onclick="addPayment()">Save Payment</button>
+</div>
+<div class="card">
+<h3>Payment History</h3>
+<div id="paymentList"></div>
+</div>
+</section>
+
+<section id="attendance" class="hidden">
+<h2>Attendance</h2>
+<div class="card">
+<label>Choose Date</label><input id="attDate" type="date" onchange="renderAttendance()">
+<label>Select Member</label><select id="attMember"></select>
+<button onclick="markAttendance()">Mark Present</button>
+</div>
+<div class="card">
+<h3>Attendance Records</h3>
+<div id="attendanceList"></div>
+</div>
+</section>
+
+<section id="trainers" class="hidden">
+<h2>Trainer Management</h2>
+<div class="card">
+<h3>Add Trainer</h3>
+<input id="tName" placeholder="Trainer name">
+<input id="tPhone" placeholder="Mobile number" type="tel">
+<input id="tSpecialty" placeholder="Specialization">
+<button onclick="addTrainer()">Add Trainer</button>
+</div>
+<div id="trainerList"></div>
+</section>
+
+<section id="reports" class="hidden">
+<h2>Reports & Collection</h2>
+<div class="grid">
+<div class="card">Total Collection<div class="stat" id="reportIncome">₹0</div></div>
+<div class="card">Total Payments<div class="stat" id="reportPayments">0</div></div>
+<div class="card">Total Attendance<div class="stat" id="reportAttendance">0</div></div>
+<div class="card">Total Trainers<div class="stat" id="reportTrainers">0</div></div>
+</div>
+<div class="card">
+<h3>Monthly Collection</h3>
+<div id="monthlyReport"></div>
+</div>
+<button onclick="exportData()">Export Backup (JSON)</button>
+</section>
+<div class="notice">Demo version: Data is stored in this browser only. Export a backup regularly. Do not enter sensitive personal information.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+let members=JSON.parse(localStorage.getItem('fm_members')||'[]');
+let payments=JSON.parse(localStorage.getItem('fm_payments')||'[]');
+let attendance=JSON.parse(localStorage.getItem('fm_attendance')||'[]');
+let trainers=JSON.parse(localStorage.getItem('fm_trainers')||'[]');
+const save=()=>{
+localStorage.setItem('fm_members',JSON.stringify(members));
+localStorage.setItem('fm_payments',JSON.stringify(payments));
+localStorage.setItem('fm_attendance',JSON.stringify(attendance));
+localStorage.setItem('fm_trainers',JSON.stringify(trainers));
+};
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const addMonths=(date,months)=>{
+let d=new Date(date+'T12:00:00');
+let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+Number(months));
+let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+d.setDate(Math.min(day,last));return d.toISOString().slice(0,10);
+};
+const expired=m=>m.expiry<today();
+function showPage(id,btn){
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+$(id).classList.remove('hidden');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');refresh();
+}
+function refresh(){
+renderDashboard();renderMembers();renderPayments();renderAttendance();
+renderTrainers();renderReports();fillSelects();
+}
+function fillSelects(){
+const opts=members.map(m=>`<option value="${m.id}">${safe(m.name)} (${safe(m.phone)})</option>`).join('');
+$('payMember').innerHTML=opts||'<option value="">Add a member first</option>';
+$('attMember').innerHTML=opts||'<option value="">Add a member first</option>';
+$('mTrainer').innerHTML='<option value="">No trainer</option>'+trainers.map(t=>`<option value="${t.id}">${safe(t.name)}</option>`).join('');
+}
+function resetMemberForm(){
+$('editMemberId').value='';$('mName').value='';$('mPhone').value='';
+$('mPlan').value='1';$('mFee').value='';$('mDate').value=today();
+$('mTrainer').value='';$('memberFormTitle').innerText='Add New Member';
+}
+function saveMember(){
+let id=$('editMemberId').value,name=$('mName').value.trim(),phone=$('mPhone').value.trim();
+let plan=$('mPlan').value,fee=Number($('mFee').value),date=$('mDate').value;
+if(!name||!phone||!date||$('mFee').value===''||fee<0){alert('Please fill all required details');return;}
+let old=members.find(m=>m.id===id);
+let expiry=addMonths(date,plan);
+if(old){Object.assign(old,{name,phone,plan,fee,date,expiry,trainer:$('mTrainer').value});}
+else{
+let member={id:String(Date.now()),name,phone,plan,fee,date,expiry,trainer:$('mTrainer').value};
+members.push(member);
+if(fee>0)payments.push({id:String(Date.now()+1),memberId:member.id,amount:fee,date,note:'Joining payment'});
+}
+save();resetMemberForm();refresh();alert('Member saved successfully');
+}
+function renderMembers(){
+let q=($('memberSearch')?.value||'').toLowerCase();
+let arr=members.filter(m=>(m.name+' '+m.phone).toLowerCase().includes(q));
+$('memberList').innerHTML=arr.map(m=>`
+<div class="list-item"><b>${safe(m.name)}</b> <span class="badge">${expired(m)?'Expired':'Active'}</span>
+<div class="muted">${safe(m.phone)} · ${m.plan} month(s) · Expires ${safe(m.expiry)}</div>
+<div>Fees: ${money(m.fee)} · Trainer: ${safe(trainers.find(t=>t.id===m.trainer)?.name||'None')}</div>
+<button onclick="editMember('${m.id}')">Edit</button>
+<button class="danger" onclick="deleteMember('${m.id}')">Delete</button></div>`).join('')||'<p class="muted">No members found.</p>';
+}
+function editMember(id){
+let m=members.find(x=>x.id===id);if(!m)return;
+$('editMemberId').value=m.id;$('mName').value=m.name;$('mPhone').value=m.phone;
+$('mPlan').value=m.plan;$('mFee').value=m.fee;$('mDate').value=m.date;
+$('mTrainer').value=m.trainer||'';$('memberFormTitle').innerText='Edit Member';
+window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteMember(id){
+if(!confirm('Delete this member and their linked records?'))return;
+members=members.filter(m=>m.id!==id);
+payments=payments.filter(p=>p.memberId!==id);
+attendance=attendance.filter(a=>a.memberId!==id);save();refresh();
+}
+function addPayment(){
+let memberId=$('payMember').value,amount=Number($('payAmount').value),date=$('payDate').value,note=$('payNote').value.trim();
+if(!memberId||amount<=0||!date){alert('Select member, amount and date');return;}
+payments.push({id:String(Date.now()),memberId,amount,date,note});
+save();$('payAmount').value='';$('payNote').value='';refresh();alert('Payment recorded');
+}
+function renderPayments(){
+$('paymentList').innerHTML=payments.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>{
+let m=members.find(x=>x.id===p.memberId);
+return `<div class="list-item"><b>${money(p.amount)}</b> · ${safe(m?.name||'Deleted member')}
+<div class="muted">${safe(p.date)} · ${safe(p.note||'Payment')}</div>
+<button class="danger" onclick="deletePayment('${p.id}')">Delete</button></div>`;
+}).join('')||'<p class="muted">No payments recorded.</p>';
+}
+function deletePayment(id){
+if(confirm('Delete this payment record?')){payments=payments.filter(p=>p.id!==id);save();refresh();}
+}
+function markAttendance(){
+let memberId=$('attMember').value,date=$('attDate').value;
+if(!memberId||!date){alert('Select a member and date');return;}
+if(attendance.some(a=>a.memberId===memberId&&a.date===date)){alert('Already marked present');return;}
+attendance.push({id:String(Date.now()),memberId,date});save();refresh();
+}
+function renderAttendance(){
+let date=$('attDate')?.value||today();
+let arr=attendance.filter(a=>a.date===date);
+$('attendanceList').innerHTML=arr.map(a=>{
+let m=members.find(x=>x.id===a.memberId);
+return `<div class="list-item">${safe(m?.name||'Deleted member')} <span class="good">Present</span>
+<button class="danger" onclick="deleteAttendance('${a.id}')">Remove</button></div>`;
+}).join('')||'<p class="muted">No attendance for this date.</p>';
+}
+function deleteAttendance(id){
+attendance=attendance.filter(a=>a.id!==id);save();refresh();
+}
+function addTrainer(){
+let name=$('tName').value.trim(),phone=$('tPhone').value.trim(),specialty=$('tSpecialty').value.trim();
+if(!name){alert('Enter trainer name');return;}
+trainers.push({id:String(Date.now()),name,phone,specialty});save();
+$('tName').value='';$('tPhone').value='';$('tSpecialty').value='';refresh();
+}
+function renderTrainers(){
+$('trainerList').innerHTML=trainers.map(t=>`<div class="list-item"><b>${safe(t.name)}</b>
+<div class="muted">${safe(t.phone)} · ${safe(t.specialty)}</div>
+<button class="danger" onclick="deleteTrainer('${t.id}')">Delete</button></div>`).join('')||'<p class="muted">No trainers added.</p>';
+}
+function deleteTrainer(id){
+if(confirm('Delete this trainer?')){trainers=trainers.filter(t=>t.id!==id);members.forEach(m=>{if(m.trainer===id)m.trainer='';});save();refresh();}
+}
+function renderDashboard(){
+let active=members.filter(m=>!expired(m)).length;
+$('totalMembers').innerText=members.length;
+$('activeMembers').innerText=active;
+$('expiredMembers').innerText=members.length-active;
+$('totalIncome').innerText=money(payments.reduce((s,p)=>s+Number(p.amount),0));
+let soon=members.filter(m=>!expired(m)&&((new Date(m.expiry+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000)<=7);
+$('expiringList').innerHTML=soon.map(m=>`<div class="list-item">${safe(m.name)} — <span class="warn">${safe(m.expiry)}</span></div>`).join('')||'No upcoming expiries.';
+$('recentMembers').innerHTML=members.slice(-5).reverse().map(m=>`<div class="list-item">${safe(m.name)} · ${safe(m.phone)}</div>`).join('')||'No members added yet.';
+}
+function renderReports(){
+let total=payments.reduce((s,p)=>s+Number(p.amount),0);
+$('reportIncome').innerText=money(total);$('reportPayments').innerText=payments.length;
+$('reportAttendance').innerText=attendance.length;$('reportTrainers').innerText=trainers.length;
+let months={};payments.forEach(p=>{let k=p.date.slice(0,7);months[k]=(months[k]||0)+Number(p.amount);});
+$('monthlyReport').innerHTML=Object.keys(months).sort().reverse().map(k=>`<div class="list-item">${safe(k)}: <b>${money(months[k])}</b></div>`).join('')||'No collection data yet.';
+}
+function exportData(){
+let blob=new Blob([JSON.stringify({members,payments,attendance,trainers},null,2)],{type:'application/json'});
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitmanager-backup.json';a.click();URL.revokeObjectURL(a.href);
+}
+$('mDate').value=today();$('payDate').value=today();$('attDate').value=today();
+refresh();
+</script>
+</body>
+</html>
