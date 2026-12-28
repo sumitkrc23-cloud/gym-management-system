@@ -167,8 +167,8 @@ const SUPABASE_URL = "https://lpmsobsdlacoxsfswiof.supabase.co/rest/v1/";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RpMuU5q_3u9xZhx7P-jcgg_MR134xHP";
 
 const configReady = SUPABASE_URL.startsWith("https://") &&
-  !SUPABASE_URL.includes("PASTE_") &&
-  SUPABASE_PUBLISHABLE_KEY && !SUPABASE_PUBLISHABLE_KEY.includes("PASTE_");
+  !SUPABASE_URL.includes("https://lpmsobsdlacoxsfswiof.supabase.co/rest/v1/") &&
+  SUPABASE_PUBLISHABLE_KEY && !SUPABASE_PUBLISHABLE_KEY.includes("sb_publishable_RpMuU5q_3u9xZhx7P-jcgg_MR134xHP");
 
 let supabaseClient = null;
 if (configReady && window.supabase) {
