@@ -75,6 +75,22 @@ input,select,textarea{width:100%;padding:12px 13px;margin:7px 0 14px;background:
 #dashboard>.card h3{color:#e7f1ff}
 #dashboard #expiringList,#dashboard #recentMembers{line-height:1.7}
 @media(max-width:600px){.dashboard-hero{padding:18px 16px;border-radius:15px}.hero-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px;font-size:17px}#dashboard .grid .card{min-height:112px;padding:15px 13px}}
+
+/* Member management refresh — uses existing member fields; no database migration required. */
+.member-toolbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(170px,1fr);gap:10px;margin:14px 0 10px}
+.member-toolbar input,.member-toolbar select{margin:0}
+.member-summary{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0 14px}
+.member-summary span{padding:8px 12px;border:1px solid #294567;border-radius:10px;background:#12223a;color:#c5d8f2;font-size:12px}
+.member-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.member-card{background:linear-gradient(145deg,#152944,#101c30);border:1px solid #2a456a;border-radius:15px;padding:16px;min-width:0;box-shadow:0 10px 26px rgba(0,0,0,.14)}
+.member-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.member-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#2876ee,#54c8ff);font-weight:800;color:white}
+.member-name-wrap{display:flex;align-items:center;gap:10px;min-width:0}.member-name{font-weight:800;overflow-wrap:anywhere}
+.member-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;color:#a9bfdc;font-size:12px}
+.member-details div{padding:9px;background:#0d1a2d;border:1px solid #223a59;border-radius:9px;overflow-wrap:anywhere}
+.member-details b{display:block;color:#eaf2ff;font-size:12px;margin-top:4px}
+.member-card-actions{display:flex;gap:8px}.member-card-actions button{flex:1;margin:0}
+@media(max-width:600px){.member-toolbar{grid-template-columns:1fr}.member-card{padding:14px}}
 </style>
 
 </head>
@@ -141,8 +157,14 @@ input,select,textarea{width:100%;padding:12px 13px;margin:7px 0 14px;background:
 <label>Assigned Trainer</label><select id="mTrainer"><option value="">No trainer</option></select>
 <button onclick="saveMember()">Save Member</button><button class="secondary" onclick="resetMemberForm()">Clear</button>
 </div>
-<input id="memberSearch" placeholder="Search member by name or mobile" oninput="renderMembers()">
-<div id="memberList"></div>
+<div class="member-toolbar">
+  <input id="memberSearch" placeholder="Search by member name or mobile" oninput="renderMembers()" aria-label="Search members">
+  <select id="memberStatusFilter" onchange="renderMembers()" aria-label="Filter members by status">
+    <option value="all">All Members</option><option value="active">Active Members</option><option value="expired">Expired Members</option>
+  </select>
+</div>
+<div id="memberSummary" class="member-summary"></div>
+<div id="memberList" class="member-grid"></div>
 </section>
 
 <section id="payments" class="hidden">
@@ -377,12 +399,29 @@ async function saveMember(){
   resetMemberForm();await loadCloud(false);alert('Member saved successfully');
 }
 function renderMembers(){
-  const q=($('memberSearch')?.value||'').toLowerCase();
-  const arr=members.filter(m=>(m.name+' '+m.phone).toLowerCase().includes(q));
-  $('memberList').innerHTML=arr.map(m=>`<div class="list-item"><b>${safe(m.name)}</b> <span class="badge">${expired(m)?'Expired':'Active'}</span>
-  <div class="muted">${safe(m.phone)} · ${safe(m.plan)} month(s) · Expires ${safe(m.expiry)}</div>
-  <div>Fees: ${money(m.fee)} · Trainer: ${safe(trainers.find(t=>t.id===m.trainer)?.name||'None')}</div>
-  <button onclick="editMember('${safe(m.id)}')">Edit</button><button class="danger" onclick="deleteMember('${safe(m.id)}')">Delete</button></div>`).join('')||'<p class="muted">No members found.</p>';
+  const q=($('memberSearch')?.value||'').trim().toLowerCase();
+  const status=$('memberStatusFilter')?.value||'all';
+  const activeCount=members.filter(m=>!expired(m)).length;
+  const expiredCount=members.length-activeCount;
+  $('memberSummary').innerHTML=`<span>Total: <b>${members.length}</b></span><span>Active: <b class="good">${activeCount}</b></span><span>Expired: <b class="warn">${expiredCount}</b></span>`;
+  const arr=members.filter(m=>{
+    const matchesText=(m.name+' '+m.phone).toLowerCase().includes(q);
+    const isExpired=expired(m);
+    const matchesStatus=status==='all'||(status==='expired'?isExpired:!isExpired);
+    return matchesText&&matchesStatus;
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+  $('memberList').innerHTML=arr.map(m=>{
+    const isExpired=expired(m);
+    const initials=(m.name||'M').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+    const trainerName=trainers.find(t=>t.id===m.trainer)?.name||'None';
+    return `<article class="member-card">
+      <div class="member-card-top"><div class="member-name-wrap"><div class="member-avatar">${safe(initials)}</div><div class="member-name">${safe(m.name)}</div></div>
+      <span class="badge ${isExpired?'warn':'good'}">${isExpired?'Expired':'Active'}</span></div>
+      <div class="muted">${safe(m.phone||'No mobile number')}</div>
+      <div class="member-details"><div>Plan<b>${safe(m.plan)} month(s)</b></div><div>Fees<b>${money(m.fee)}</b></div><div>Joined<b>${safe(m.date||'—')}</b></div><div>Expires<b>${safe(m.expiry||'—')}</b></div><div>Trainer<b>${safe(trainerName)}</b></div><div>Status<b>${isExpired?'Membership ended':'Membership valid'}</b></div></div>
+      <div class="member-card-actions"><button onclick="editMember('${safe(m.id)}')">Edit</button><button class="danger" onclick="deleteMember('${safe(m.id)}')">Delete</button></div>
+    </article>`;
+  }).join('')||'<p class="muted">No members match this search or filter.</p>';
 }
 function editMember(id){
   const m=members.find(x=>x.id===id);if(!m)return;
