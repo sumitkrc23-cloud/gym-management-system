@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GymTo Fitness</title>
+<title>FitManager Pro | Gym Operating System</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:#eef3fa;font-family:Arial,sans-serif}
@@ -93,12 +93,41 @@ input,select,textarea{width:100%;padding:12px 13px;margin:7px 0 14px;background:
 @media(max-width:600px){.member-toolbar{grid-template-columns:1fr}.member-card{padding:14px}}
 </style>
 
+
+<style>
+/* FitManager Pro visual system */
+:root{--fm-accent:#55a6ff;--fm-mint:#43d9b0}
+header h1{letter-spacing:1.5px}
+header h1 span{color:#62c7ff}
+.hero-kicker{display:inline-block}
+.metric-foot{margin-top:7px;color:#839bb9;font-size:11px;font-weight:500;letter-spacing:.1px}
+.growth-card{overflow:hidden;position:relative}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.section-heading h3{font-size:21px;margin:6px 0}
+.section-heading p{margin:0}
+.growth-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#2876ee,#54c8ff);font-size:22px}
+.quick-actions{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+.quick-actions button{flex:1 1 155px}
+.signal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.signal{padding:15px;border:1px solid #2a456a;background:#0d1a2d;border-radius:13px;min-width:0}
+.signal-label{display:block;color:#7fa8d8;font-size:10px;font-weight:800;letter-spacing:1.2px;margin-bottom:8px}
+.signal b{display:block;color:#eaf4ff;font-size:15px;margin-bottom:5px;overflow-wrap:anywhere}
+.signal small{color:#91a4c0;font-size:11px}
+.member-card-actions button{min-width:0}
+.member-card-actions .whatsapp-btn{background:linear-gradient(135deg,#168a58,#20b878);box-shadow:none}
+.status-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800}
+.status-active{background:#123c35;color:#6ee7bd}
+.status-expired{background:#482536;color:#ff9db2}
+.empty-state{padding:22px;text-align:center;color:#91a4c0;border:1px dashed #365174;border-radius:12px}
+@media(max-width:600px){.signal-grid{grid-template-columns:1fr}.quick-actions button{flex-basis:100%}.section-heading h3{font-size:18px}}
+</style>
+
 </head>
 <body>
 <header>
-<div><h1>GYMTO FITNESS 💪</h1><small>Smart Gym Management</small></div>
+<div><h1>FITMANAGER PRO <span aria-hidden="true">✦</span></h1><small>GYM OPERATING SYSTEM · CLOUD EDITION</small></div>
 <div class="row" style="flex:0 1 auto">
-<span class="badge">PREMIUM CLOUD</span>
+<span class="badge">✦ PREMIUM CLOUD</span>
 <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
 </div>
 </header>
@@ -201,7 +230,7 @@ input,select,textarea{width:100%;padding:12px 13px;margin:7px 0 14px;background:
 <div class="card">Total Trainers<div class="stat" id="reportTrainers">0</div></div>
 </div>
 <div class="card"><h3>Monthly Collection</h3><div id="monthlyReport"></div></div>
-<button onclick="exportData()">Export Backup (JSON)</button>
+<div class="row"><button onclick="exportData()">Export Backup (JSON)</button><button class="secondary" onclick="exportMembersCSV()">Export Members (CSV)</button><button class="secondary" onclick="exportPaymentsCSV()">Export Payments (CSV)</button></div>
 </section>
 <div class="notice">Cloud version: your records are stored in Supabase. Keep exporting backups regularly.</div>
 </main>
@@ -419,7 +448,7 @@ function renderMembers(){
       <span class="badge ${isExpired?'warn':'good'}">${isExpired?'Expired':'Active'}</span></div>
       <div class="muted">${safe(m.phone||'No mobile number')}</div>
       <div class="member-details"><div>Plan<b>${safe(m.plan)} month(s)</b></div><div>Fees<b>${money(m.fee)}</b></div><div>Joined<b>${safe(m.date||'—')}</b></div><div>Expires<b>${safe(m.expiry||'—')}</b></div><div>Trainer<b>${safe(trainerName)}</b></div><div>Status<b>${isExpired?'Membership ended':'Membership valid'}</b></div></div>
-      <div class="member-card-actions"><button onclick="editMember('${safe(m.id)}')">Edit</button><button class="danger" onclick="deleteMember('${safe(m.id)}')">Delete</button></div>
+      <div class="member-card-actions"><button onclick="editMember('${safe(m.id)}')">Edit</button><button class="whatsapp-btn" onclick="messageMember('${safe(m.id)}')">WhatsApp</button><button class="danger" onclick="deleteMember('${safe(m.id)}')">Delete</button></div>
     </article>`;
   }).join('')||'<p class="muted">No members match this search or filter.</p>';
 }
@@ -498,6 +527,7 @@ function renderDashboard(){
   const soon=members.filter(m=>!expired(m)&&((new Date(m.expiry+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000)<=7);
   $('expiringList').innerHTML=soon.map(m=>`<div class="list-item">${safe(m.name)} — <span class="warn">${safe(m.expiry)}</span></div>`).join('')||'No upcoming expiries.';
   $('recentMembers').innerHTML=members.slice(-5).reverse().map(m=>`<div class="list-item">${safe(m.name)} · ${safe(m.phone)}</div>`).join('')||'No members added yet.';
+  updateGrowthCenter();
 }
 function renderReports(){
   const total=payments.reduce((s,p)=>s+Number(p.amount),0);
@@ -508,8 +538,61 @@ function renderReports(){
 }
 function exportData(){
   const blob=new Blob([JSON.stringify({members,payments,attendance,trainers},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitmanager-cloud-backup.json';a.click();URL.revokeObjectURL(a.href);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitmanager-pro-cloud-backup.json';a.click();URL.revokeObjectURL(a.href);
 }
+
+// FitManager Pro additions: derived metrics and exports. Existing cloud tables stay unchanged.
+function monthKey(dateValue){return String(dateValue||'').slice(0,7);}
+function updateGrowthCenter(){
+  const active=members.filter(m=>!expired(m)).length;
+  const todayCount=attendance.filter(a=>a.date===today()).length;
+  const currentMonth=monthKey(today());
+  const monthTotal=payments.filter(p=>monthKey(p.date)===currentMonth).reduce((s,p)=>s+Number(p.amount||0),0);
+  const due=members.filter(m=>{
+    if(expired(m)) return false;
+    const days=(new Date((m.expiry||'')+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000;
+    return days>=0 && days<=7;
+  });
+  const rate=active?Math.min(100,Math.round(todayCount/active*100)):0;
+  if($('todayAttendance')) $('todayAttendance').innerText=todayCount;
+  if($('monthIncome')) $('monthIncome').innerText=money(monthTotal);
+  if($('renewalsDue')) $('renewalsDue').innerText=due.length;
+  if($('attendanceRate')) $('attendanceRate').innerText=rate+'%';
+  if($('memberHealth')) $('memberHealth').innerText=members.length?(Math.round(active/members.length*100)+'% active'): 'No members yet';
+  if($('renewalSignal')) $('renewalSignal').innerText=due.length?due.length+' member(s) need follow-up':'All clear right now';
+}
+function csvCell(value){
+  const s=String(value??'');
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function downloadCSV(filename,rows){
+  const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportMembersCSV(){
+  const rows=[['Member ID','Name','Mobile','Plan (Months)','Fees','Joining Date','Expiry Date','Trainer','Status']];
+  members.forEach(m=>rows.push([m.id,m.name,m.phone,m.plan,m.fee,m.date,m.expiry,trainers.find(t=>t.id===m.trainer)?.name||'',expired(m)?'Expired':'Active']));
+  downloadCSV('fitmanager-members.csv',rows);
+}
+function exportPaymentsCSV(){
+  const rows=[['Payment ID','Member','Mobile','Amount','Date','Method / Note']];
+  payments.forEach(p=>{const m=members.find(x=>x.id===p.memberId);rows.push([p.id,m?.name||'Deleted member',m?.phone||'',p.amount,p.date,p.note||'']);});
+  downloadCSV('fitmanager-payments.csv',rows);
+}
+function messageMember(id){
+  const m=members.find(x=>x.id===id);if(!m)return;
+  const phone=String(m.phone||'').replace(/\D/g,'');
+  if(!phone){alert('This member has no mobile number saved.');return;}
+  const normalized=phone.length===10?'91'+phone:phone;
+  const msg=expired(m)
+    ? `Hello ${m.name}, your gym membership has expired. Please contact us to renew your membership. Thank you!`
+    : `Hello ${m.name}, your gym membership is active until ${m.expiry}. Thank you for being with us!`;
+  window.open('https://wa.me/'+normalized+'?text='+encodeURIComponent(msg),'_blank','noopener');
+}
+
 $('mDate').value=today();$('payDate').value=today();$('attDate').value=today();
 
 if(!configReady){setAuthStatus('Before login, add your Project URL and Publishable key in the code.');}
